@@ -329,8 +329,9 @@ jobs:
           find dist -name "*.zip" -exec mv {} release/ \;
           ls -lh release/
 
+      # The fork of marvinpinto/action-automatic-releases, identical to its "latest" tag, pinned to a commit
       - name: Publish Release
-        uses: marvinpinto/action-automatic-releases@latest
+        uses: nbauma109/action-automatic-releases@d68defdd11f9dcc7f52f35c1b7c236ee7513bcc1
         with:
           repo_token: "${{ secrets.GITHUB_TOKEN }}"
           prerelease: false
