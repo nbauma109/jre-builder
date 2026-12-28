@@ -85,8 +85,21 @@ class StoreCtSym {
         Path work = Files.createTempDirectory(image.getParent(), "ct-sym-test-");
         Path source = work.resolve("SymbolTest.java");
         Path compiled = work.resolve("SymbolTest.class");
-        Files.writeString(source, "public class SymbolTest { public static void main(String[] args) { "
-                + "System.out.println(java.util.Optional.of(\"ct.sym OK\").get()); } }");
+        Files.writeString(source, """
+                public class SymbolTest {
+                    public static void main(String[] args) throws ClassNotFoundException {
+                        System.out.println(java.util.Optional.of("ct.sym OK").get());
+                        // SpotBugs needs these types at runtime; checking class loading keeps
+                        // the smoke test independent of external Maven dependencies.
+                        Class.forName("java.sql.Statement");
+                        Class.forName("java.rmi.Remote");
+                        Class.forName("java.lang.management.ManagementFactory");
+                        Class.forName("javax.script.ScriptEngine");
+                        Class.forName("com.sun.management.OperatingSystemMXBean");
+                        System.out.println("SpotBugs runtime modules OK");
+                    }
+                }
+                """);
         String suffix = System.getProperty("os.name").startsWith("Windows") ? ".exe" : "";
         try {
             run(image.resolve("bin/javac" + suffix), "--release", "8", "-d", work.toString(), source.toString());
