@@ -3,7 +3,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>com.github.nbauma109</groupId>
   <artifactId>jre</artifactId>
-  <version>5.3.0</version>
+  <version>5.3.1</version>
   <packaging>jlink</packaging>
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -46,6 +46,12 @@
             <addModule>jdk.crypto.ec</addModule>
             <addModule>jdk.crypto.cryptoki</addModule>
             <addModule>jdk.jdi</addModule>
+            <!-- SpotBugs loads classes from these modules while analyzing bytecode. -->
+            <addModule>java.sql</addModule>
+            <addModule>java.rmi</addModule>
+            <addModule>java.management</addModule>
+            <addModule>java.scripting</addModule>
+            <addModule>jdk.management</addModule>
           </addModules>
         </configuration>
       </plugin>

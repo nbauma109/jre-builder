@@ -14,5 +14,7 @@ download is smaller. No previously published runtime ZIP is replaced.
 
 The package phase checks the packaged symbol archive and runs the generated
 runtime's compiler with `--release 8` followed by execution of the compiled class.
+Starting with 5.3.1, the smoke test also loads the JDK classes required by
+JD-GUI-DUO's SpotBugs integration.
 Pull requests changing the build run this check on all five target platforms;
 release publication still requires a tag push.
