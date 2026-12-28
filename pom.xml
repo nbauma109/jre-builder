@@ -3,7 +3,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>com.github.nbauma109</groupId>
   <artifactId>jre</artifactId>
-  <version>5.3.1</version>
+  <version>5.3.2</version>
   <packaging>jlink</packaging>
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -34,6 +34,7 @@
           <noManPages>true</noManPages>
           <stripDebug>true</stripDebug>
           <addModules>
+            <!-- Eclipse ECJ needs the standard compiler APIs, not the javac implementation. -->
             <addModule>java.compiler</addModule>
             <addModule>java.datatransfer</addModule>
             <addModule>java.desktop</addModule>
@@ -41,7 +42,6 @@
             <addModule>java.logging</addModule>
             <addModule>java.prefs</addModule>
             <addModule>java.xml</addModule>
-            <addModule>jdk.compiler</addModule>
             <addModule>jdk.zipfs</addModule>
             <addModule>jdk.crypto.ec</addModule>
             <addModule>jdk.crypto.cryptoki</addModule>
