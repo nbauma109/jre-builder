@@ -3,7 +3,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>com.github.nbauma109</groupId>
   <artifactId>jre</artifactId>
-  <version>5.2.0</version>
+  <version>5.3.0</version>
   <packaging>jlink</packaging>
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -19,7 +19,17 @@
         <extensions>true</extensions>
         <configuration>
           <goal>jlink</goal>
-          <compress>2</compress>
+          <!-- Compress once, in the distribution ZIP, rather than per jimage resource. -->
+          <compress>zip-0</compress>
+          <additionalResources>
+            <additionalResource>
+              <directory>${project.build.directory}/optimized-runtime</directory>
+              <includes>
+                <include>lib/ct.sym</include>
+              </includes>
+              <filtering>false</filtering>
+            </additionalResource>
+          </additionalResources>
           <noHeaderFiles>true</noHeaderFiles>
           <noManPages>true</noManPages>
           <stripDebug>true</stripDebug>
@@ -38,6 +48,47 @@
             <addModule>jdk.jdi</addModule>
           </addModules>
         </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>3.5.0</version>
+        <configuration>
+          <executable>${java.home}/bin/java</executable>
+        </configuration>
+        <executions>
+          <execution>
+            <id>prepare-ct-sym</id>
+            <phase>prepare-package</phase>
+            <goals>
+              <goal>exec</goal>
+            </goals>
+            <configuration>
+              <arguments>
+                <argument>${project.basedir}/build/StoreCtSym.java</argument>
+                <argument>prepare</argument>
+                <argument>${java.home}/lib/ct.sym</argument>
+                <argument>${project.build.directory}/optimized-runtime/lib/ct.sym</argument>
+              </arguments>
+            </configuration>
+          </execution>
+          <execution>
+            <id>verify-runtime</id>
+            <phase>package</phase>
+            <goals>
+              <goal>exec</goal>
+            </goals>
+            <configuration>
+              <arguments>
+                <argument>${project.basedir}/build/StoreCtSym.java</argument>
+                <argument>verify</argument>
+                <argument>${project.build.directory}/optimized-runtime/lib/ct.sym</argument>
+                <argument>${project.build.directory}/${project.build.finalName}.zip</argument>
+                <argument>${project.build.directory}/maven-jlink/default</argument>
+              </arguments>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
     </plugins>
   </build>
