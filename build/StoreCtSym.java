@@ -81,14 +81,36 @@ class StoreCtSym {
             throw new IOException("Runtime image does not contain the prepared ct.sym");
         }
 
-        // Exercise the runtime's compiler with an older release, which reads ct.sym.
+        // Compile with the build JDK, then exercise the packaged runtime without javac.
         Path work = Files.createTempDirectory(image.getParent(), "ct-sym-test-");
         Path source = work.resolve("SymbolTest.java");
         Path compiled = work.resolve("SymbolTest.class");
         Files.writeString(source, """
                 public class SymbolTest {
-                    public static void main(String[] args) throws ClassNotFoundException {
+                    public static void main(String[] args) throws Exception {
+                        // JD-Core uses this archive for release-aware API lookup.
+                        java.io.File symbols = new java.io.File(System.getProperty("java.home"), "lib/ct.sym");
+                        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(symbols)) {
+                            java.util.zip.ZipEntry object = zip.stream()
+                                    .filter(entry -> entry.getName().endsWith("/java.base/java/lang/Object.sig")
+                                            && entry.getName().split("/", 2)[0].contains("8"))
+                                    .findFirst().orElseThrow(() -> new java.io.IOException("Java 8 Object signature missing"));
+                            try (java.io.DataInputStream data = new java.io.DataInputStream(zip.getInputStream(object))) {
+                                if (data.readInt() != 0xCAFEBABE) {
+                                    throw new java.io.IOException("Invalid ct.sym class signature");
+                                }
+                            }
+                        }
                         System.out.println(java.util.Optional.of("ct.sym OK").get());
+                        // Eclipse ECJ still uses the standard compiler APIs.
+                        Class.forName("javax.lang.model.SourceVersion");
+                        Class.forName("javax.tools.JavaCompiler");
+                        try {
+                            Class.forName("com.sun.tools.javac.Main");
+                            throw new AssertionError("jdk.compiler must not be bundled");
+                        } catch (ClassNotFoundException expected) {
+                            System.out.println("Compiler API present; javac absent");
+                        }
                         // SpotBugs needs these types at runtime; checking class loading keeps
                         // the smoke test independent of external Maven dependencies.
                         Class.forName("java.sql.Statement");
@@ -102,7 +124,11 @@ class StoreCtSym {
                 """);
         String suffix = System.getProperty("os.name").startsWith("Windows") ? ".exe" : "";
         try {
-            run(image.resolve("bin/javac" + suffix), "--release", "8", "-d", work.toString(), source.toString());
+            if (Files.exists(image.resolve("bin/javac" + suffix))) {
+                throw new IOException("Unexpected javac executable in runtime image");
+            }
+            Path javac = Path.of(System.getProperty("java.home"), "bin", "javac" + suffix);
+            run(javac, "--release", "8", "-d", work.toString(), source.toString());
             run(image.resolve("bin/java" + suffix), "-cp", work.toString(), "SymbolTest");
         } finally {
             Files.deleteIfExists(compiled);
